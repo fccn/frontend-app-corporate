@@ -1,10 +1,15 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Router } from 'wouter';
 import { renderWrapper } from '@src/setupTest';
+import { paths } from '@src/constants';
 import * as hooks from '../data/hooks';
 import CoursesList from './CourseList';
 
+const mockNavigate = jest.fn();
+
 jest.mock('@src/hooks', () => ({
-  useNavigate: () => jest.fn(),
+  useNavigate: () => mockNavigate,
   usePagination: () => ({
     pageIndex: 0,
     pageSize: 10,
@@ -18,6 +23,7 @@ jest.mock('@src/hooks', () => ({
 }));
 
 jest.mock('wouter', () => ({
+  ...jest.requireActual('wouter'),
   useParams: () => ({ partnerSlug: 'partner1', catalogSlug: 'catalog1' }),
 }));
 
@@ -103,6 +109,44 @@ describe('CoursesList', () => {
     renderWrapper(<CoursesList catalogId="c1" catalogName="Catalog 1" />);
     // There should be at least one button for each action per course
     expect(screen.getAllByRole('button', { name: /view|delete/i }).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('renders each course name as a link to the same page as the View button', async () => {
+    const user = userEvent.setup();
+    renderWrapper(<CoursesList catalogId="c1" catalogName="Catalog 1" />);
+
+    const viewButtons = screen.getAllByRole('button', { name: /view/i });
+    expect(viewButtons).toHaveLength(mockCourses.length);
+    // eslint-disable-next-line no-restricted-syntax
+    for (const [index, course] of mockCourses.entries()) {
+      const link = screen.getByRole('link', { name: course.courseRun.displayName });
+      const expectedPath = paths.courseDetail.buildPath('partner1', 'catalog1', course.courseRun.id);
+      expect(link).toHaveAttribute('href', expectedPath);
+
+      mockNavigate.mockClear();
+      // eslint-disable-next-line no-await-in-loop
+      await user.click(viewButtons[index]);
+      expect(mockNavigate).toHaveBeenCalledWith(link.getAttribute('href'));
+    }
+  });
+
+  it('keeps the course ID line under the name, outside the link', () => {
+    renderWrapper(<CoursesList catalogId="c1" catalogName="Catalog 1" />);
+    const idLine = screen.getByText('run1');
+    expect(idLine.closest('a')).toBeNull();
+    expect(idLine.closest('td')).toBe(screen.getByRole('link', { name: 'Course 1' }).closest('td'));
+  });
+
+  it('prefixes the course name link with the router base so it opens in a new tab', () => {
+    renderWrapper(
+      <Router base="/corporate-manager">
+        <CoursesList catalogId="c1" catalogName="Catalog 1" />
+      </Router>,
+    );
+    expect(screen.getByRole('link', { name: 'Course 1' })).toHaveAttribute(
+      'href',
+      `/corporate-manager${paths.courseDetail.buildPath('partner1', 'catalog1', 'run1')}`,
+    );
   });
 
   it('shows loading state if data is still loading', () => {

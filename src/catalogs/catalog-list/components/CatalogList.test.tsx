@@ -1,5 +1,7 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Router } from 'wouter';
+import { memoryLocation } from 'wouter/memory-location';
 import { renderWrapper } from '@src/setupTest';
 import { paths } from '@src/constants';
 import * as hooks from '@src/hooks';
@@ -203,6 +205,58 @@ describe('CatalogsList', () => {
 
       const expectedPath = paths.courses.buildPath(defaultPartnerSlug, mockCatalogs[0].slug);
       expect(mockNavigate).toHaveBeenCalledWith(expectedPath);
+    });
+
+    it('renders each catalog name as a link to the same page as the View button', async () => {
+      const user = userEvent.setup();
+      renderWrapper(<CatalogsList partnerId={defaultPartnerId} partnerSlug={defaultPartnerSlug} />);
+
+      const viewButtons = screen.getAllByRole('button', { name: /View/i });
+      // eslint-disable-next-line no-restricted-syntax
+      for (const [index, catalog] of mockCatalogs.entries()) {
+        const link = screen.getByRole('link', { name: catalog.name });
+        const expectedPath = paths.courses.buildPath(defaultPartnerSlug, catalog.slug);
+        expect(link).toHaveAttribute('href', expectedPath);
+
+        mockNavigate.mockClear();
+        // eslint-disable-next-line no-await-in-loop
+        await user.click(viewButtons[index]);
+        expect(mockNavigate).toHaveBeenCalledWith(link.getAttribute('href'));
+      }
+    });
+
+    it('prefixes the catalog name link with the router base so it opens in a new tab', () => {
+      renderWrapper(
+        <Router base="/corporate-manager">
+          <CatalogsList partnerId={defaultPartnerId} partnerSlug={defaultPartnerSlug} />
+        </Router>,
+      );
+
+      const link = screen.getByRole('link', { name: mockCatalogs[0].name });
+      expect(link).toHaveAttribute(
+        'href',
+        `/corporate-manager${paths.courses.buildPath(defaultPartnerSlug, mockCatalogs[0].slug)}`,
+      );
+    });
+
+    it('navigates client-side on a plain click and leaves ctrl+click to the browser', () => {
+      const { hook } = memoryLocation({ path: '/start/' });
+      let currentPath = '';
+      const TrackLocation = () => { [currentPath] = hook(); return null; };
+      renderWrapper(
+        <Router hook={hook}>
+          <TrackLocation />
+          <CatalogsList partnerId={defaultPartnerId} partnerSlug={defaultPartnerSlug} />
+        </Router>,
+      );
+      const link = screen.getByRole('link', { name: mockCatalogs[0].name });
+
+      // fireEvent returns false when the handler called preventDefault().
+      expect(fireEvent.click(link, { ctrlKey: true })).toBe(true);
+      expect(currentPath).toBe('/start/');
+
+      expect(fireEvent.click(link)).toBe(false);
+      expect(currentPath).toBe(paths.courses.buildPath(defaultPartnerSlug, mockCatalogs[0].slug));
     });
   });
 });

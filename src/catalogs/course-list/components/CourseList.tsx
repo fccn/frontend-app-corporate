@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useParams } from 'wouter';
+import { Link, useParams } from 'wouter';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   Button, DataTable, Form, useToggle,
@@ -30,10 +30,16 @@ interface CoursesListProps {
   catalogName: string;
 }
 
-const CourseNameCell = ({ row }: CoursesCell) => (
+type CourseNameCellProps = CoursesCell & {
+  column: { buildHref: (course: Course) => string };
+};
+
+// The column passes buildHref, the same builder the view action uses, so the name and view
+// always lead to the same page.
+const CourseNameCell = ({ row, column }: CourseNameCellProps) => (
   <div className="text-left">
     <span className="d-block font-weight-bold truncate-1-line">
-      {row.original.courseRun.displayName}
+      <Link href={column.buildHref(row.original)}>{row.original.courseRun.displayName}</Link>
     </span>
     <span className="small text-muted  truncate-1-line">
       {row.original.courseRun.id}
@@ -108,9 +114,16 @@ const CoursesList = ({ catalogId, catalogName }: CoursesListProps) => {
     return intl.formatDate(date);
   };
 
+  // Single source for the course page URL: the name link and the view action must agree.
+  const courseDetailPath = (course: Course) => paths.courseDetail.buildPath(
+    partnerSlug,
+    catalogSlug,
+    course.courseRun.id,
+  );
+
   const tableActions = [{
     type: 'view',
-    action: (course) => navigate(paths.courseDetail.buildPath(partnerSlug, catalogSlug, course.courseRun.id)),
+    action: (course) => navigate(courseDetailPath(course)),
   },
   {
     type: 'delete',
@@ -188,6 +201,7 @@ const CoursesList = ({ catalogId, catalogName }: CoursesListProps) => {
             disableFilters: false,
             disableSortBy: true,
             Cell: CourseNameCell,
+            buildHref: courseDetailPath,
             Filter: SearchFilter,
             meta: {
               searchIds,
