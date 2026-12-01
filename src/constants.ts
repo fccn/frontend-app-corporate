@@ -54,6 +54,13 @@ export const MIN_NAME_LENGTH = 3;
 export const MAX_NAME_LENGTH = 255;
 export const EMAIL_REGEX = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
 
+// Values of the catalog `visibility` field in the manager API, in the order the form shows them.
+export const CATALOG_VISIBILITY = {
+  PUBLIC: 'public',
+  LINK_ONLY: 'link_only',
+  INVITATION_ONLY: 'invitation_only',
+} as const;
+
 export const CELERY_STATUS = {
   PENDING: 'PENDING',
   STARTED: 'STARTED',

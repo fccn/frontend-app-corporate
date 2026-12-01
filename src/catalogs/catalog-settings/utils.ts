@@ -1,5 +1,9 @@
 import * as yup from 'yup';
+import { CATALOG_VISIBILITY } from '@src/constants';
+import { CatalogVisibility } from '@src/types';
 import messages from './messages';
+
+export const CATALOG_VISIBILITY_VALUES: CatalogVisibility[] = Object.values(CATALOG_VISIBILITY);
 
 export const getCatalogSchema = (intl) => {
   const CATALOG_NAME_MIN = 3;
@@ -67,6 +71,7 @@ export const getCatalogSchema = (intl) => {
       .array()
       .of(yup.string().required()),
     isSelfEnrollment: yup.boolean(),
+    visibility: yup.mixed<CatalogVisibility>().oneOf(CATALOG_VISIBILITY_VALUES),
   });
 };
 

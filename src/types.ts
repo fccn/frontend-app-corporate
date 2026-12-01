@@ -55,6 +55,12 @@ export interface Course {
   courseRun: CourseRun;
 }
 
+/**
+ * Who sees and opens a catalog on the learner side. Self Enrollment cannot be on
+ * for an `invitation_only` catalog (the manager API answers 400).
+ */
+export type CatalogVisibility = 'public' | 'link_only' | 'invitation_only';
+
 export interface CatalogBase {
   id: string;
   name: string;
@@ -62,6 +68,7 @@ export interface CatalogBase {
   image: string | null;
   emailRegexes: string[];
   isSelfEnrollment: boolean;
+  visibility: CatalogVisibility;
   courseEnrollmentsLimit: number;
   userLimit: number;
   availableStartDate: string;
