@@ -8,11 +8,12 @@ import { Col, Form, Stack } from '@openedx/paragon';
 import { yupValidationResolver } from '@src/utils';
 
 import { useCurrentUser } from '@src/hooks';
+import { CATALOG_VISIBILITY } from '@src/constants';
 import { InferType } from 'yup';
 import { useNotification } from '@src/notification';
 import { useCatalogDetails } from '@src/catalogs/data/hooks';
 import { useUpdateCatalog } from '../data/hooks';
-import { getCatalogSchema, isoToDateInputValue } from '../utils';
+import { CATALOG_VISIBILITY_VALUES, getCatalogSchema, isoToDateInputValue } from '../utils';
 import messages from '../messages';
 import RegexInput from './RegexInput';
 
@@ -43,7 +44,7 @@ const CatalogSettingsForm = forwardRef<CatalogSettingsFormRef, CatalogSettingsFo
     type CatalogFormValues = InferType<typeof schema>;
 
     const {
-      register, control, handleSubmit, formState: { errors },
+      register, control, handleSubmit, setValue, setError, watch, formState: { errors },
     } = useForm<CatalogFormValues>({
       defaultValues: {
         ...catalogDetails,
@@ -56,6 +57,11 @@ const CatalogSettingsForm = forwardRef<CatalogSettingsFormRef, CatalogSettingsFo
 
     const canEditAllFields = isAdmin;
     const isEditable = (fieldName: string) => canEditAllFields || limitedEditableFields.includes(fieldName);
+
+    // The API rejects Self Enrollment on an Invitation only catalog, so choosing
+    // Invitation only turns the switch off (both fields go in the same PATCH) and
+    // keeps it disabled while that visibility is selected.
+    const isInvitationOnly = watch('visibility') === CATALOG_VISIBILITY.INVITATION_ONLY;
 
     const handleFormSubmit = (data: CatalogFormValues) => {
       if (data && catalogDetails) {
@@ -76,7 +82,14 @@ const CatalogSettingsForm = forwardRef<CatalogSettingsFormRef, CatalogSettingsFo
             ), 'success');
             onSuccess?.();
           },
-          onError: () => {
+          onError: (error: any) => {
+            // 400 {"is_self_enrollment": ["..."]}: Invitation only + Self Enrollment.
+            const selfEnrollmentErrors = error?.response?.status === 400
+              ? error.response.data?.is_self_enrollment
+              : undefined;
+            if (Array.isArray(selfEnrollmentErrors) && selfEnrollmentErrors.length) {
+              setError('isSelfEnrollment', { type: 'server', message: selfEnrollmentErrors.join(' ') });
+            }
             showNotification(intl.formatMessage(
               messages['corporate.catalog.settings.modal.notification.error'],
             ), 'error');
@@ -253,16 +266,52 @@ const CatalogSettingsForm = forwardRef<CatalogSettingsFormRef, CatalogSettingsFo
           {intl.formatMessage(messages['corporate.catalog.form.advanced.settings.title'])}
         </h3>
 
-        {/* Self Enrollment */}
-        <Form.Group controlId="isSelfEnrollment" className="d-flex align-items-center">
-          <Form.Label className="mb-0 flex-grow-1 h5 x-small">
-            {intl.formatMessage(messages['corporate.catalog.form.self.enrollment.field'])}
+        {/* Visibility */}
+        <Form.Group controlId="visibility">
+          <Form.Label className="h5 x-small">
+            {intl.formatMessage(messages['corporate.catalog.form.visibility.field'])}
           </Form.Label>
-          <Form.Switch
-            {...register('isSelfEnrollment')}
-            floatLabelLeft
-            disabled={!isEditable('isSelfEnrollment')}
-          />
+          <Form.Control
+            as="select"
+            {...register('visibility', {
+              onChange: (e) => {
+                if (e.target.value === CATALOG_VISIBILITY.INVITATION_ONLY) {
+                  setValue('isSelfEnrollment', false, { shouldDirty: true });
+                }
+              },
+            })}
+            disabled={!isEditable('visibility')}
+          >
+            {CATALOG_VISIBILITY_VALUES.map((value) => (
+              <option key={value} value={value}>
+                {intl.formatMessage(messages[`corporate.catalog.form.visibility.option.${value}`])}
+              </option>
+            ))}
+          </Form.Control>
+        </Form.Group>
+
+        {/* Self Enrollment */}
+        <Form.Group controlId="isSelfEnrollment" isInvalid={!!errors.isSelfEnrollment}>
+          <div className="d-flex align-items-center">
+            <Form.Label className="mb-0 flex-grow-1 h5 x-small">
+              {intl.formatMessage(messages['corporate.catalog.form.self.enrollment.field'])}
+            </Form.Label>
+            <Form.Switch
+              {...register('isSelfEnrollment')}
+              floatLabelLeft
+              disabled={!isEditable('isSelfEnrollment') || isInvitationOnly}
+            />
+          </div>
+          {isInvitationOnly && (
+            <Form.Text>
+              {intl.formatMessage(messages['corporate.catalog.form.self.enrollment.invitation.only.hint'])}
+            </Form.Text>
+          )}
+          {errors.isSelfEnrollment && (
+            <Form.Control.Feedback type="invalid">
+              {errors.isSelfEnrollment.message}
+            </Form.Control.Feedback>
+          )}
         </Form.Group>
 
         {/* Email Regexes */}
