@@ -52,6 +52,7 @@ describe('CatalogSettingsForm', () => {
     availableStartDate: '2023-01-01T00:00:00Z',
     availableEndDate: '2023-12-31T23:59:59Z',
     isSelfEnrollment: true,
+    visibility: 'link_only',
     courseEnrollmentsLimit: 100,
     userLimit: 50,
   };
@@ -199,6 +200,144 @@ describe('CatalogSettingsForm', () => {
 
       expect(startDateInput).toBeInTheDocument();
       expect(endDateInput).toBeInTheDocument();
+    });
+  });
+  describe('visibility', () => {
+    const SELF_ENROLLMENT_HINT = 'Self Enrollment is not available for Invitation only catalogs.';
+    const getVisibilitySelect = () => screen.getByLabelText('Visibility') as HTMLSelectElement;
+    const getSelfEnrollmentSwitch = () => screen.getByRole('switch') as HTMLInputElement;
+
+    const submitAndGetData = async (user, mockMutate: jest.Mock) => {
+      await user.click(screen.getByText('Submit Form'));
+      await waitFor(() => expect(mockMutate).toHaveBeenCalledTimes(1));
+      return mockMutate.mock.calls[0][0].data;
+    };
+
+    it('shows the stored visibility and offers the three API values to staff', async () => {
+      renderWrapper(<CatalogSettingsForm catalogSlug="test-catalog" />);
+
+      const select = getVisibilitySelect();
+      expect(select).not.toBeDisabled();
+      expect(select.value).toBe('link_only');
+      expect(Array.from(select.options).map((option) => [option.value, option.textContent])).toEqual([
+        ['public', 'Public'],
+        ['link_only', 'Link only'],
+        ['invitation_only', 'Invitation only'],
+      ]);
+      expect(getSelfEnrollmentSwitch()).not.toBeDisabled();
+      expect(screen.queryByText(SELF_ENROLLMENT_HINT)).not.toBeInTheDocument();
+    });
+
+    it('lets staff change the visibility and sends the new value', async () => {
+      const user = userEvent.setup();
+      const mockMutate = jest.fn();
+      mockUseUpdateCatalog.mockReturnValue({ mutate: mockMutate });
+
+      renderWrapper(<TestWrapper catalogSlug="test-catalog" />);
+      await user.selectOptions(getVisibilitySelect(), 'public');
+
+      const data = await submitAndGetData(user, mockMutate);
+      expect(mockMutate.mock.calls[0][0].catalogId).toBe('1');
+      expect(data.visibility).toBe('public');
+      expect(data.isSelfEnrollment).toBe(true);
+    });
+
+    it('does not let a catalog manager change the visibility', async () => {
+      const user = userEvent.setup();
+      const mockMutate = jest.fn();
+      mockUseCurrentUser.mockReturnValue({ isAdmin: false });
+      mockUseUpdateCatalog.mockReturnValue({ mutate: mockMutate });
+
+      renderWrapper(<TestWrapper catalogSlug="test-catalog" />);
+
+      const select = getVisibilitySelect();
+      expect(select).toBeDisabled();
+      expect(select.value).toBe('link_only');
+      expect(getSelfEnrollmentSwitch()).toBeDisabled();
+
+      await user.selectOptions(select, 'public');
+      expect(select.value).toBe('link_only');
+
+      // The stored value goes back unchanged; the API ignores it for managers anyway.
+      const data = await submitAndGetData(user, mockMutate);
+      expect(data.visibility).toBe('link_only');
+    });
+
+    it('turns Self Enrollment off and disables it when staff choose Invitation only', async () => {
+      const user = userEvent.setup();
+      const mockMutate = jest.fn();
+      mockUseUpdateCatalog.mockReturnValue({ mutate: mockMutate });
+
+      renderWrapper(<TestWrapper catalogSlug="test-catalog" />);
+      expect(getSelfEnrollmentSwitch()).toBeChecked();
+
+      await user.selectOptions(getVisibilitySelect(), 'invitation_only');
+
+      expect(getSelfEnrollmentSwitch()).not.toBeChecked();
+      expect(getSelfEnrollmentSwitch()).toBeDisabled();
+      expect(screen.getByText(SELF_ENROLLMENT_HINT)).toBeInTheDocument();
+
+      const data = await submitAndGetData(user, mockMutate);
+      expect(data.visibility).toBe('invitation_only');
+      expect(data.isSelfEnrollment).toBe(false);
+    });
+
+    it('enables Self Enrollment again, still off, when staff leave Invitation only', async () => {
+      const user = userEvent.setup();
+      renderWrapper(<CatalogSettingsForm catalogSlug="test-catalog" />);
+
+      await user.selectOptions(getVisibilitySelect(), 'invitation_only');
+      await user.selectOptions(getVisibilitySelect(), 'public');
+
+      expect(getSelfEnrollmentSwitch()).not.toBeDisabled();
+      expect(getSelfEnrollmentSwitch()).not.toBeChecked();
+      expect(screen.queryByText(SELF_ENROLLMENT_HINT)).not.toBeInTheDocument();
+    });
+
+    it.each([true, false])('disables Self Enrollment with the hint for a stored Invitation only catalog (isAdmin=%s)', async (isAdmin) => {
+      mockUseCurrentUser.mockReturnValue({ isAdmin });
+      mockUseCatalogDetails.mockReturnValue({
+        data: { ...mockCatalog, visibility: 'invitation_only', isSelfEnrollment: false },
+      });
+
+      renderWrapper(<CatalogSettingsForm catalogSlug="test-catalog" />);
+
+      expect(getVisibilitySelect().value).toBe('invitation_only');
+      expect(getSelfEnrollmentSwitch()).toBeDisabled();
+      expect(getSelfEnrollmentSwitch()).not.toBeChecked();
+      expect(screen.getByText(SELF_ENROLLMENT_HINT)).toBeInTheDocument();
+    });
+
+    it('shows the API 400 on Self Enrollment', async () => {
+      const user = userEvent.setup();
+      const apiMessage = 'Self Enrollment cannot be turned on for an Invitation only catalog.';
+      const onSuccessMock = jest.fn();
+      const mockMutate = jest.fn((_, options) => {
+        options.onError({ response: { status: 400, data: { is_self_enrollment: [apiMessage] } } });
+      });
+      mockUseUpdateCatalog.mockReturnValue({ mutate: mockMutate });
+
+      renderWrapper(<TestWrapper catalogSlug="test-catalog" onSuccess={onSuccessMock} />);
+      expect(screen.queryByText(apiMessage)).not.toBeInTheDocument();
+
+      await user.click(screen.getByText('Submit Form'));
+
+      expect(await screen.findByText(apiMessage)).toBeInTheDocument();
+      expect(onSuccessMock).not.toHaveBeenCalled();
+    });
+
+    it('does not show a field error for other API errors', async () => {
+      const user = userEvent.setup();
+      const mockMutate = jest.fn((_, options) => {
+        options.onError({ response: { status: 500, data: { is_self_enrollment: ['Unexpected'] } } });
+      });
+      mockUseUpdateCatalog.mockReturnValue({ mutate: mockMutate });
+
+      renderWrapper(<TestWrapper catalogSlug="test-catalog" />);
+      await user.click(screen.getByText('Submit Form'));
+
+      await waitFor(() => expect(mockMutate).toHaveBeenCalled());
+      expect(screen.queryByText('Unexpected')).not.toBeInTheDocument();
     });
   });
 });

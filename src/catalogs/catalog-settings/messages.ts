@@ -91,6 +91,31 @@ const messages = defineMessages({
     defaultMessage: 'Self Enrollment',
     description: 'Label for the self enrollment switch',
   },
+  'corporate.catalog.form.self.enrollment.invitation.only.hint': {
+    id: 'corporate.catalog.form.self.enrollment.invitation.only.hint',
+    defaultMessage: 'Self Enrollment is not available for Invitation only catalogs.',
+    description: 'Hint under the disabled self enrollment switch when the catalog visibility is Invitation only',
+  },
+  'corporate.catalog.form.visibility.field': {
+    id: 'corporate.catalog.form.visibility.field',
+    defaultMessage: 'Visibility',
+    description: 'Label for the catalog visibility select (who sees and opens the catalog in Learning Paths)',
+  },
+  'corporate.catalog.form.visibility.option.public': {
+    id: 'corporate.catalog.form.visibility.option.public',
+    defaultMessage: 'Public',
+    description: 'Catalog visibility option: listed for every logged-in user',
+  },
+  'corporate.catalog.form.visibility.option.link_only': {
+    id: 'corporate.catalog.form.visibility.option.link_only',
+    defaultMessage: 'Link only',
+    description: 'Catalog visibility option: not listed, but opens from its link for every logged-in user',
+  },
+  'corporate.catalog.form.visibility.option.invitation_only': {
+    id: 'corporate.catalog.form.visibility.option.invitation_only',
+    defaultMessage: 'Invitation only',
+    description: 'Catalog visibility option: only its learners and invited users see and open it',
+  },
 
   // form validation messages
   'corporate.catalog.form.validation.name.required': {
