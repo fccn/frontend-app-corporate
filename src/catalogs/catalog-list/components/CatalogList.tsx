@@ -1,3 +1,4 @@
+import { Link } from 'wouter';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import { DataTable } from '@openedx/paragon';
 
@@ -14,6 +15,16 @@ import { useCatalogs } from '../data/hooks';
 import messages from '../messages';
 
 type CatalogCell = CellValue<Catalog>;
+
+type CatalogNameCellProps = CatalogCell & {
+  column: { buildHref: (catalog: Catalog) => string };
+};
+
+// The column passes buildHref, the same builder the view action uses, so the name and view
+// always lead to the same page.
+const CatalogNameCell = ({ row, column }: CatalogNameCellProps) => (
+  <Link href={column.buildHref(row.original)}>{row.original.name}</Link>
+);
 
 interface CatalogsListProps {
   partnerId: number;
@@ -50,9 +61,12 @@ const CatalogsList = ({ partnerId, partnerSlug }: CatalogsListProps) => {
     search: searchParams.search,
   });
 
+  // Single source for the catalog page URL: the name link and the view action must agree.
+  const catalogPath = (catalog: Catalog) => paths.courses.buildPath(partnerSlug, catalog.slug);
+
   const tableActions = [{
     type: 'view',
-    onClick: (catalog: Catalog) => navigate(paths.courses.buildPath(partnerSlug, catalog.slug)),
+    onClick: (catalog: Catalog) => navigate(catalogPath(catalog)),
   }];
 
   return (
@@ -93,6 +107,8 @@ const CatalogsList = ({ partnerId, partnerSlug }: CatalogsListProps) => {
           accessor: 'name',
           disableFilters: false,
           disableSortBy: false,
+          Cell: CatalogNameCell,
+          buildHref: catalogPath,
           Filter: SearchFilter,
           meta: {
             searchIds,
