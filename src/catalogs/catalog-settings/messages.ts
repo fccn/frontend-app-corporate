@@ -91,6 +91,46 @@ const messages = defineMessages({
     defaultMessage: 'Self Enrollment',
     description: 'Label for the self enrollment switch',
   },
+  'corporate.catalog.form.self.enrollment.invitation.only.hint': {
+    id: 'corporate.catalog.form.self.enrollment.invitation.only.hint',
+    defaultMessage: 'Self Enrollment is not available for Invitation only catalogs.',
+    description: 'Hint under the disabled self enrollment switch when the catalog visibility is Invitation only',
+  },
+  'corporate.catalog.form.visibility.field': {
+    id: 'corporate.catalog.form.visibility.field',
+    defaultMessage: 'Visibility',
+    description: 'Label for the catalog visibility select (who sees and opens the catalog in Learning Paths)',
+  },
+  'corporate.catalog.form.visibility.option.public': {
+    id: 'corporate.catalog.form.visibility.option.public',
+    defaultMessage: 'Public',
+    description: 'Catalog visibility option: listed for every logged-in user',
+  },
+  'corporate.catalog.form.visibility.option.link_only': {
+    id: 'corporate.catalog.form.visibility.option.link_only',
+    defaultMessage: 'Link only',
+    description: 'Catalog visibility option: not listed, but opens from its link for every logged-in user',
+  },
+  'corporate.catalog.form.visibility.option.invitation_only': {
+    id: 'corporate.catalog.form.visibility.option.invitation_only',
+    defaultMessage: 'Invitation only',
+    description: 'Catalog visibility option: only its learners and invited users see and open it',
+  },
+  'corporate.catalog.form.visibility.help.public': {
+    id: 'corporate.catalog.form.visibility.help.public',
+    defaultMessage: 'Listed on Learning Paths for every logged-in user.',
+    description: 'Help text under the visibility select when Public is selected',
+  },
+  'corporate.catalog.form.visibility.help.link_only': {
+    id: 'corporate.catalog.form.visibility.help.link_only',
+    defaultMessage: 'Not listed on Learning Paths. Every logged-in user with the catalog link can open it.',
+    description: 'Help text under the visibility select when Link only is selected',
+  },
+  'corporate.catalog.form.visibility.help.invitation_only': {
+    id: 'corporate.catalog.form.visibility.help.invitation_only',
+    defaultMessage: 'Only its learners and invited users can see and open it.',
+    description: 'Help text under the visibility select when Invitation only is selected',
+  },
 
   // form validation messages
   'corporate.catalog.form.validation.name.required': {
