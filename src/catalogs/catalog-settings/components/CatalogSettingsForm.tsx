@@ -15,7 +15,7 @@ import { useCatalogDetails } from '@src/catalogs/data/hooks';
 import { useUpdateCatalog } from '../data/hooks';
 import { CATALOG_VISIBILITY_VALUES, getCatalogSchema, isoToDateInputValue } from '../utils';
 import messages from '../messages';
-import RegexInput from './RegexInput';
+import EmailDomainsInput from './EmailDomainsInput';
 
 interface CatalogSettingsFormProps {
   catalogSlug: string;
@@ -30,7 +30,7 @@ export interface CatalogSettingsFormRef {
 const CatalogSettingsForm = forwardRef<CatalogSettingsFormRef, CatalogSettingsFormProps>(
   ({
     catalogSlug,
-    limitedEditableFields = ['alternativeLink', 'authorizationMessage', 'supportEmail', 'emailRegexes'],
+    limitedEditableFields = ['alternativeLink', 'authorizationMessage', 'supportEmail', 'allowedEmailDomains'],
     onSuccess,
   }, ref) => {
     const intl = useIntl();
@@ -74,7 +74,7 @@ const CatalogSettingsForm = forwardRef<CatalogSettingsFormRef, CatalogSettingsFo
             ...data,
             availableStartDate: parsedStartData,
             availableEndDate: parsedEndData,
-            emailRegexes: data.emailRegexes ?? [],
+            allowedEmailDomains: data.allowedEmailDomains ?? [],
           },
         }, {
           onSuccess: () => {
@@ -320,15 +320,17 @@ const CatalogSettingsForm = forwardRef<CatalogSettingsFormRef, CatalogSettingsFo
           )}
         </Form.Group>
 
-        {/* Email Regexes */}
+        {/* Allowed Email Domains */}
         <Controller
           control={control}
-          name="emailRegexes"
-          render={({ field: { value, onChange } }) => (
-            <RegexInput
+          name="allowedEmailDomains"
+          render={({ field: { value, onChange, onBlur } }) => (
+            <EmailDomainsInput
               value={value}
               onChange={onChange}
+              onBlur={onBlur}
               isEditable={isEditable}
+              errorMessage={errors.allowedEmailDomains?.message}
             />
           )}
         />

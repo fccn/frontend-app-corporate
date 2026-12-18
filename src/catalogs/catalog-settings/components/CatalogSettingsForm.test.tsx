@@ -48,7 +48,7 @@ describe('CatalogSettingsForm', () => {
     alternativeLink: 'https://example.com',
     authorizationMessage: 'Auth message',
     supportEmail: 'support@example.com',
-    emailRegexes: ['@edx.org'],
+    allowedEmailDomains: ['edx.org'],
     availableStartDate: '2023-01-01T00:00:00Z',
     availableEndDate: '2023-12-31T23:59:59Z',
     isSelfEnrollment: true,
@@ -183,11 +183,73 @@ describe('CatalogSettingsForm', () => {
     });
   });
 
-  it('renders email regexes input', async () => {
-    renderWrapper(<CatalogSettingsForm catalogSlug="test-catalog" />);
+  describe('allowed email domains', () => {
+    const DOMAINS_ERROR = 'Enter email domains such as empresa.com, separated by commas.';
+    const getDomainsInput = () => screen.getByLabelText('Allowed email domains') as HTMLInputElement;
 
-    await waitFor(() => {
-      expect(screen.getByText(/allowed email domains/i)).toBeInTheDocument();
+    const submitAndGetData = async (user, mockMutate: jest.Mock) => {
+      await user.click(screen.getByText('Submit Form'));
+      await waitFor(() => expect(mockMutate).toHaveBeenCalledTimes(1));
+      return mockMutate.mock.calls[0][0].data;
+    };
+
+    it('shows the stored domains', async () => {
+      renderWrapper(<CatalogSettingsForm catalogSlug="test-catalog" />);
+
+      await waitFor(() => {
+        expect(getDomainsInput().value).toBe('edx.org');
+      });
+    });
+
+    it.each([true, false])('sends the typed domains (isAdmin=%s)', async (isAdmin) => {
+      const user = userEvent.setup();
+      const mockMutate = jest.fn();
+      mockUseCurrentUser.mockReturnValue({ isAdmin });
+      mockUseUpdateCatalog.mockReturnValue({ mutate: mockMutate });
+
+      renderWrapper(<TestWrapper catalogSlug="test-catalog" />);
+      const input = getDomainsInput();
+      expect(input).not.toBeDisabled();
+      await user.clear(input);
+      await user.type(input, '@Empresa.com, outra.pt');
+      await user.tab();
+
+      const data = await submitAndGetData(user, mockMutate);
+      expect(data.allowedEmailDomains).toEqual(['@Empresa.com', 'outra.pt']);
+      expect(data).not.toHaveProperty('emailRegexes');
+    });
+
+    it('sends an empty list when the field is cleared, so anyone can self-enroll again', async () => {
+      const user = userEvent.setup();
+      const mockMutate = jest.fn();
+      mockUseUpdateCatalog.mockReturnValue({ mutate: mockMutate });
+
+      renderWrapper(<TestWrapper catalogSlug="test-catalog" />);
+      await user.clear(getDomainsInput());
+      await user.tab();
+
+      const data = await submitAndGetData(user, mockMutate);
+      expect(data.allowedEmailDomains).toEqual([]);
+    });
+
+    it.each([
+      '.*@empresa\\.com',
+      'ana@empresa.com',
+      'empresa',
+      'empresa.com outra.pt',
+    ])('refuses %s with an error and does not submit', async (value) => {
+      const user = userEvent.setup();
+      const mockMutate = jest.fn();
+      mockUseUpdateCatalog.mockReturnValue({ mutate: mockMutate });
+
+      renderWrapper(<TestWrapper catalogSlug="test-catalog" />);
+      await user.clear(getDomainsInput());
+      await user.type(getDomainsInput(), value);
+      await user.tab();
+
+      expect(await screen.findByText(DOMAINS_ERROR)).toBeInTheDocument();
+      await user.click(screen.getByText('Submit Form'));
+      expect(mockMutate).not.toHaveBeenCalled();
     });
   });
 

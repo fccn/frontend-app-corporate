@@ -79,12 +79,12 @@ const messages = defineMessages({
   'corporate.catalog.form.email.regexes.field': {
     id: 'corporate.catalog.form.email.regexes.field',
     defaultMessage: 'Allowed email domains',
-    description: 'Label for the partner email regex field',
+    description: 'Label for the allowed email domains field of the catalog settings',
   },
   'corporate.catalog.form.email.regexes.description': {
     id: 'corporate.catalog.form.email.regexes.description',
-    defaultMessage: 'Add comma-separated email domains allowed to self-enroll in this catalog. Only users with emails from these domains will be able to join. Example: @empresa.com',
-    description: 'Description text for the partner email regex field',
+    defaultMessage: 'Comma-separated email domains, for example empresa.com. When the catalog allows self-enrollment, only users with an activated account and an email address from one of these domains can join it without an invitation. Invited users can always join. Leave empty to let anyone self-enroll.',
+    description: 'Help text of the allowed email domains field of the catalog settings: what the domains limit, and that an empty field means no limit',
   },
   'corporate.catalog.form.self.enrollment.field': {
     id: 'corporate.catalog.form.self.enrollment.field',
@@ -157,6 +157,11 @@ const messages = defineMessages({
     id: 'corporate.catalog.form.validation.support.email.invalid',
     defaultMessage: 'Please enter a valid email address',
     description: 'Error message for invalid support email format',
+  },
+  'corporate.catalog.form.validation.email.domains.invalid': {
+    id: 'corporate.catalog.form.validation.email.domains.invalid',
+    defaultMessage: 'Enter email domains such as empresa.com, separated by commas.',
+    description: 'Error message when a value of the allowed email domains field is not an email domain (a pattern, an address, a single word...)',
   },
   'corporate.catalog.form.validation.start.date.required': {
     id: 'corporate.catalog.form.validation.available.start.date.required',

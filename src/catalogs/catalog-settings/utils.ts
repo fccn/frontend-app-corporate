@@ -5,6 +5,21 @@ import messages from './messages';
 
 export const CATALOG_VISIBILITY_VALUES: CatalogVisibility[] = Object.values(CATALOG_VISIBILITY);
 
+/**
+ * An email domain as the backend accepts it (openedx-corporate `partner_catalog.helpers.email`), typed
+ * with or without a leading "@": a host name with at least two labels whose last one starts with a
+ * letter, such as empresa.com. Patterns (`.*@empresa\.com`) and addresses are refused.
+ */
+export const EMAIL_DOMAIN_REGEX = /^@?(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])$/i;
+
+/**
+ * Splits the comma-separated allowed email domains typed in the catalog settings, dropping blanks.
+ */
+export const parseEmailDomains = (value: string): string[] => value
+  .split(',')
+  .map((domain) => domain.trim())
+  .filter(Boolean);
+
 export const getCatalogSchema = (intl) => {
   const CATALOG_NAME_MIN = 3;
   const CATALOG_NAME_MAX = 255;
@@ -67,9 +82,14 @@ export const getCatalogSchema = (intl) => {
     authorizationMessage: yup
       .string()
       .nullable(),
-    emailRegexes: yup
+    allowedEmailDomains: yup
       .array()
-      .of(yup.string().required()),
+      .of(yup.string().required())
+      .test(
+        'email-domains',
+        intl.formatMessage(messages['corporate.catalog.form.validation.email.domains.invalid']),
+        (domains) => (domains ?? []).every((domain) => !!domain && EMAIL_DOMAIN_REGEX.test(domain)),
+      ),
     isSelfEnrollment: yup.boolean(),
     visibility: yup.mixed<CatalogVisibility>().oneOf(CATALOG_VISIBILITY_VALUES),
   });
