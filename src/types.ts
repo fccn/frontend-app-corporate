@@ -66,7 +66,7 @@ export interface CatalogBase {
   name: string;
   slug: string;
   image: string | null;
-  emailRegexes: string[];
+  allowedEmailDomains: string[];
   isSelfEnrollment: boolean;
   visibility: CatalogVisibility;
   courseEnrollmentsLimit: number;
